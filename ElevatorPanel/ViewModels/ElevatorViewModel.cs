@@ -13,6 +13,7 @@ namespace ElevatorPanel.ViewModels
         private string _message;
         private DoorState _door;
         private int _passengerCount;
+        private bool _isServiceMode;
 
         public int CurrentFloor
         {
@@ -22,6 +23,7 @@ namespace ElevatorPanel.ViewModels
                 _currentFloor = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(FloorName));
+                OnPropertyChanged(nameof(StatusText));
             }
         }
 
@@ -61,6 +63,7 @@ namespace ElevatorPanel.ViewModels
             {
                 _door = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(StatusText));
             }
         }
 
@@ -73,6 +76,7 @@ namespace ElevatorPanel.ViewModels
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(TotalWeight));
                 OnPropertyChanged(nameof(WeightColor));
+                OnPropertyChanged(nameof(StatusText));
             }
         }
 
@@ -82,6 +86,31 @@ namespace ElevatorPanel.ViewModels
         public string WeightColor
         {
             get { return IsOverLoaded ? "Red" : "Black"; }
+        }
+        public bool IsServiceMode
+        {
+            get { return _isServiceMode; }
+            set
+            {
+                _isServiceMode = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(StatusText));
+                Message = string.Empty;
+            }
+        }
+
+        public string StatusText
+        {
+            get
+            {
+                if (IsServiceMode)
+                    return "Out of service";
+                if (IsOverLoaded)
+                    return "Overloaded";
+                if (Door == DoorState.Open)
+                    return "Door open";
+                return $"Ready: Floor {_currentFloor}";
+            }
         }
 
         public RelayCommand UpCommand { get; }
@@ -95,6 +124,8 @@ namespace ElevatorPanel.ViewModels
             CurrentFloor = 0;
             Message = string.Empty;
             Door = DoorState.Closed;
+            PassengerCount = 0;
+            IsServiceMode = false;
             UpCommand = new RelayCommand(MoveUp);
             DownCommand = new RelayCommand(() => MoveDown());
             OpenDoorCommand = new RelayCommand(OpenDoor);
@@ -149,7 +180,12 @@ namespace ElevatorPanel.ViewModels
 
         private bool IsReadyToMove()
         {
-            if (IsOverLoaded)
+            if (IsServiceMode)
+            {
+                Message = "The elevator is out of service";
+                return false;
+            }
+            else if (IsOverLoaded)
             {
                 Message = "The the elevator is overloaded";
                 return false;
